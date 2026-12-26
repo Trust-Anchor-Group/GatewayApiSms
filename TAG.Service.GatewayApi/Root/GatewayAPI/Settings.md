@@ -55,18 +55,18 @@ By providing such an integration, SMS messages can be sent from the Neuron(R).
 
 <p>
 <label for="ApiKey">API Key:</label>  
-<input type="text" id="ApiKey" name="ApiKey" value='{{GetSetting("TAG.Service.GatewayApi.ApiKey","")}}' autofocus required title="API Key."/>
+<input type="text" id="ApiKey" name="ApiKey" value="{{HtmlAttributeEncode(GetSetting("TAG.Service.GatewayApi.ApiKey",""))}}" autofocus required title="API Key."/>
 </p>
 
 <p>
 <label for="ApiSecret">API Secret:</label>  
-<input type="text" id="ApiSecret" name="ApiSecret" value='{{GetSetting("TAG.Service.GatewayApi.ApiSecret","")}}' required title="API Secret."/>
+<input type="text" id="ApiSecret" name="ApiSecret" value="{{HtmlAttributeEncode(GetSetting("TAG.Service.GatewayApi.ApiSecret",""))}}" required title="API Secret."/>
 </p>
 
 
 <p>
 <label for="ApiToken">API Token:</label>  
-<input type="text" id="ApiToken" name="ApiToken" value='{{GetSetting("TAG.Service.GatewayApi.ApiToken","")}}' required title="API Token."/>
+<input type="text" id="ApiToken" name="ApiToken" value="{{HtmlAttributeEncode(GetSetting("TAG.Service.GatewayApi.ApiToken",""))}}" required title="API Token."/>
 </p>
 
 <p>
@@ -79,17 +79,17 @@ By providing such an integration, SMS messages can be sent from the Neuron(R).
 
 <p>
 <label for="TestSender">Sender:</label>  
-<input type="text" id="TestSender" name="TestSender" value='{{GetSetting("TAG.Service.GatewayApi.TestSender","")}}' title="Sender used for testing parameters."/>
+<input type="text" id="TestSender" name="TestSender" value="{{HtmlAttributeEncode(GetSetting("TAG.Service.GatewayApi.TestSender",""))}}" title="Sender used for testing parameters."/>
 </p>
 
 <p>
 <label for="TestRecipient">Recipient:</label>  
-<input type="tel" id="TestRecipient" name="TestRecipient" value='{{GetSetting("TAG.Service.GatewayApi.TestRecipient","")}}' title="Recipient used for testing parameters."/>
+<input type="tel" id="TestRecipient" name="TestRecipient" value="{{HtmlAttributeEncode(GetSetting("TAG.Service.GatewayApi.TestRecipient",""))}}" title="Recipient used for testing parameters."/>
 </p>
 
 <p>
 <label for="TestMessage">Message:</label>  
-<input type="text" id="TestMessage" name="TestMessage" value='{{GetSetting("TAG.Service.GatewayApi.TestMessage","")}}' title="Message used for testing parameters."/>
+<input type="text" id="TestMessage" name="TestMessage" value="{{HtmlAttributeEncode(GetSetting("TAG.Service.GatewayApi.TestMessage",""))}}" title="Message used for testing parameters."/>
 </p>
 
 </fieldset>
