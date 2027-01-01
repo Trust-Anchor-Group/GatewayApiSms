@@ -1,0 +1,49 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="Root\Master.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Root\MasterOAuth.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.1.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
+    <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
+    <PackageReference Include="Paiwise" Version="3.8.2" />
+    <PackageReference Include="Waher.Content" Version="3.6.6" />
+    <PackageReference Include="Waher.Events" Version="1.4.8" />
+    <PackageReference Include="Waher.Events.Console" Version="1.2.3" />
+    <PackageReference Include="Waher.IoTGateway" Version="3.12.2" />
+    <PackageReference Include="Waher.Persistence" Version="2.2.1" />
+    <PackageReference Include="Waher.Persistence.Files" Version="3.0.3" />
+    <PackageReference Include="Waher.Runtime.Inventory" Version="1.5.2" />
+    <PackageReference Include="Waher.Runtime.Settings" Version="1.2.4" />
+    <PackageReference Include="Waher.Script" Version="2.15.6" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TAG.Service.GatewayApi\TAG.Service.GatewayApi.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+</Project>

@@ -14,6 +14,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TAG.Networking.GatewayApi.T
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TAG.Service.GatewayApi", "TAG.Service.GatewayApi\TAG.Service.GatewayApi.csproj", "{F7E0D7FE-4EEF-4084-BE4F-F1C2430223F1}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TAG.Service.GatewayApi.Test", "TAG.Service.GatewayApi.Test\TAG.Service.GatewayApi.Test.csproj", "{7BECF266-09CD-41C3-A3FA-D1DEF954474F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -32,6 +34,10 @@ Global
 		{F7E0D7FE-4EEF-4084-BE4F-F1C2430223F1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F7E0D7FE-4EEF-4084-BE4F-F1C2430223F1}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F7E0D7FE-4EEF-4084-BE4F-F1C2430223F1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7BECF266-09CD-41C3-A3FA-D1DEF954474F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7BECF266-09CD-41C3-A3FA-D1DEF954474F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7BECF266-09CD-41C3-A3FA-D1DEF954474F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7BECF266-09CD-41C3-A3FA-D1DEF954474F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

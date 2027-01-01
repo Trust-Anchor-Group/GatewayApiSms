@@ -14,6 +14,7 @@ The solution contains the following C# projects:
 | `TAG.Networking.GatewayApi`      | .NET Standard 2.1 | Communication library that implements the GatewayAPI.com REST API. |
 | `TAG.Networking.GatewayApi.Test` | .NET 8            | Unit tests for the `TAG.Networking.GatewayApi` library.            |
 | `TAG.Service.GatewayApi`         | .NET Standard 2.1 | Service module that integrates GatewayAPI.com into a Neuron(R). Provides a configuration page and script extension, and lets users log in using SMS. |
+| `TAG.Service.GatewayApi.Test`    | .NET 8            | Unit tests for the `TAG.Service.GatewayApi` service. They do not send any SMS messages, and do not need an account at GatewayAPI.com. |
 
 Nugets
 ---------
