@@ -29,6 +29,11 @@ namespace TAG.Service.GatewayApi
 		private static readonly SnifferProxy snifferProxy = new SnifferProxy(observable);
 
 		/// <summary>
+		/// Web service with the page where users enter codes sent to them by <see cref="SmsAuthenticator"/>.
+		/// </summary>
+		private SmsLoginResource smsLogin = null;
+
+		/// <summary>
 		/// Service module for the GatewayAPI service integration.
 		/// </summary>
 		public GatewayApiService()
@@ -40,6 +45,9 @@ namespace TAG.Service.GatewayApi
 		/// </summary>
 		public Task Start()
 		{
+			this.smsLogin = new SmsLoginResource();
+			Gateway.HttpServer?.Register(this.smsLogin);
+
 			return Task.CompletedTask;
 		}
 
@@ -48,6 +56,12 @@ namespace TAG.Service.GatewayApi
 		/// </summary>
 		public async Task Stop()
 		{
+			if (!(this.smsLogin is null))
+			{
+				Gateway.HttpServer?.Unregister(this.smsLogin);
+				this.smsLogin = null;
+			}
+
 			if (!(xmlFileSniffer is null))
 			{
 				await xmlFileSniffer.DisposeAsync();
@@ -100,7 +114,7 @@ namespace TAG.Service.GatewayApi
 			ServiceConfiguration Configuration = await ServiceConfiguration.GetCurrent();
 			GatewayApiClient Client = CreateClient(Configuration);
 			
-			if (Configuration is null)
+			if (Client is null)
 				throw new ServiceUnavailableException("GatewayAPI not properly configured.");
 
 			try

@@ -8,6 +8,11 @@ namespace TAG.Service.GatewayApi
 	/// </summary>
 	public class ServiceConfiguration
 	{
+		/// <summary>
+		/// Sender of SMS messages with login codes, if no sender has been configured.
+		/// </summary>
+		public const string DefaultLoginSender = "Neuron";
+
 		private static ServiceConfiguration current = null;
 
 		/// <summary>
@@ -54,6 +59,15 @@ namespace TAG.Service.GatewayApi
 		}
 
 		/// <summary>
+		/// Sender of SMS messages with login codes.
+		/// </summary>
+		public string LoginSender
+		{
+			get;
+			private set;
+		}
+
+		/// <summary>
 		/// If configuration is well-defined.
 		/// </summary>
 		public bool IsWellDefined
@@ -79,6 +93,10 @@ namespace TAG.Service.GatewayApi
 			Result.ApiSecret = await RuntimeSettings.GetAsync(Prefix + "." + nameof(ApiSecret), string.Empty);
 			Result.ApiToken = await RuntimeSettings.GetAsync(Prefix + "." + nameof(ApiToken), string.Empty);
 			Result.ApiEurope = await RuntimeSettings.GetAsync(Prefix + "." + nameof(ApiEurope), false);
+			Result.LoginSender = await RuntimeSettings.GetAsync(Prefix + "." + nameof(LoginSender), string.Empty);
+
+			if (string.IsNullOrEmpty(Result.LoginSender))
+				Result.LoginSender = DefaultLoginSender;
 
 			return Result;
 		}

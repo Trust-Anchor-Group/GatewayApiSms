@@ -1,4 +1,4 @@
-Title: GatewayAPI settings
+﻿Title: GatewayAPI settings
 Description: Configures integration with the GatewayAPI SMS transmission service.
 Date: 2024-09-03
 Author: Peter Waher
@@ -19,6 +19,7 @@ if exists(Posted) then
 	"ApiSecret":Required(Str(PApiSecret)),
 	"ApiToken":Required(Str(PApiToken)),
 	"ApiEurope":Optional(Boolean(PApiEurope)),
+	"LoginSender":Optional(Str(PLoginSender)),
 	"TestSender":Optional(Str(PTestSender)),
 	"TestRecipient":Optional(Str(PTestRecipient)),
 	"TestMessage":Optional(Str(PTestMessage))
@@ -28,6 +29,7 @@ if exists(Posted) then
 	SetSetting("TAG.Service.GatewayApi.ApiSecret",PApiSecret);
 	SetSetting("TAG.Service.GatewayApi.ApiToken",PApiToken);
 	SetSetting("TAG.Service.GatewayApi.ApiEurope",PApiEurope ?? false);
+	SetSetting("TAG.Service.GatewayApi.LoginSender",PLoginSender ?? "");
 	SetSetting("TAG.Service.GatewayApi.TestSender",PTestSender ?? "");
 	SetSetting("TAG.Service.GatewayApi.TestRecipient",PTestRecipient ?? "");
 	SetSetting("TAG.Service.GatewayApi.TestMessage",PTestMessage ?? "");
@@ -73,6 +75,19 @@ By providing such an integration, SMS messages can be sent from the Neuron(R).
 <input id="ApiEurope" name="ApiEurope" type="checkbox" {{GetSetting("TAG.Service.GatewayApi.ApiEurope",false) ? "checked" : ""}}/>
 <label for="ApiEurope">European Server</label>
 </p>
+
+<fieldset>
+<legend>Login using SMS</legend>
+
+Other systems can let their users log in with their mobile phone numbers, using the [Remote Login API](https://lab.tagroot.io/Documentation/Neuron/RemoteLogin.md)
+of the Neuron(R). The users receive codes in SMS messages.
+
+<p>
+<label for="LoginSender">Sender:</label>  
+<input type="text" id="LoginSender" name="LoginSender" value="{{HtmlAttributeEncode(GetSetting("TAG.Service.GatewayApi.LoginSender",""))}}" placeholder="Neuron" maxlength="15" title="Sender of messages with login codes: At most 11 characters, or a phone number with at most 15 digits."/>
+</p>
+
+</fieldset>
 
 <fieldset>
 <legend>Test Parameters</legend>

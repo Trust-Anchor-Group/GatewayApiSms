@@ -5,6 +5,8 @@
 	<Folder name="Root">
 		<Folder name="GatewayAPI">
 			<Content fileName="Settings.md"/>
+			<Content fileName="SmsLogin.js"/>
+			<Content fileName="SmsLogin.md"/>
 			<Content fileName="Sniffer.md"/>
 		</Folder>
 	</Folder>

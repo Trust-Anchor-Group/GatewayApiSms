@@ -6,12 +6,20 @@
 
   <ItemGroup>
     <None Remove="Root\GatewayAPI\Settings.md" />
+    <None Remove="Root\GatewayAPI\SmsLogin.js" />
+    <None Remove="Root\GatewayAPI\SmsLogin.md" />
     <None Remove="Root\GatewayAPI\Sniffer.md" />
     <None Remove="TAG.Service.GatewayApi.manifest" />
   </ItemGroup>
 
   <ItemGroup>
     <Content Include="Root\GatewayAPI\Settings.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Root\GatewayAPI\SmsLogin.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Root\GatewayAPI\SmsLogin.md">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Root\GatewayAPI\Sniffer.md">
@@ -23,6 +31,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Paiwise" Version="3.8.2" />
     <PackageReference Include="Waher.Content" Version="3.6.6" />
     <PackageReference Include="Waher.Events" Version="1.4.8" />
     <PackageReference Include="Waher.IoTGateway" Version="3.12.2" />
