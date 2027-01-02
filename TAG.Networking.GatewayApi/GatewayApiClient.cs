@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Runtime.ExceptionServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web;
 using Waher.Content;
@@ -44,6 +45,8 @@ namespace TAG.Networking.GatewayApi
 	{
 		private const string apiEndpoint = "https://gatewayapi.com/";
 		private const string apiEndpointEurope = "https://gatewayapi.eu/";
+
+		private static readonly Regex variableReference = new Regex("%([0-9]+)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
 		private readonly string key;
 		private readonly string secret;
@@ -413,16 +416,50 @@ namespace TAG.Networking.GatewayApi
 			}
 
 			if (ex.Content is Dictionary<string, object> Error &&
-				Error.TryGetValue("code", out object Obj) && Obj is string Code &&
-				Error.TryGetValue("incident_uuid", out Obj) && Obj is string IncidentId &&
+				Error.TryGetValue("incident_uuid", out object Obj) && Obj is string IncidentId &&
 				Error.TryGetValue("message", out Obj) && Obj is string ErrorMessage)
 			{
-				throw new GatewayApiException(Code, IncidentId, ErrorMessage);
+				// The API leaves out the code and the variables, if they are empty.
+
+				string Code = Error.TryGetValue("code", out Obj) ? Obj as string : null;
+				Array Variables = Error.TryGetValue("variables", out Obj) ? Obj as Array : null;
+
+				throw new GatewayApiException(Code, IncidentId, this.GetErrorMessage(ErrorMessage, Variables));
 			}
 
 			ExceptionDispatchInfo.Capture(ex).Throw();
 		}
 
+		/// <summary>
+		/// Gets the text of an error. The API refers to values in the text using %1, %2, etc., and returns the values separately.
+		/// Texts are shown to users, and logged. If the API repeats the credentials of the client, they are hidden.
+		/// </summary>
+		/// <param name="Message">Text returned by the API.</param>
+		/// <param name="Variables">Values returned by the API. Can be null.</param>
+		/// <returns>Text with values.</returns>
+		private string GetErrorMessage(string Message, Array Variables)
+		{
+			if (!(Variables is null))
+			{
+				Message = variableReference.Replace(Message, (Reference) =>
+				{
+					if (!int.TryParse(Reference.Groups[1].Value, out int Nr) || Nr < 1 || Nr > Variables.Length)
+						return Reference.Value;
+
+					object Value = Variables.GetValue(Nr - 1);
+
+					return Value as string ?? JSON.Encode(Value, false);
+				});
+			}
+
+			foreach (string Credential in new string[] { this.token, this.secret, this.key })
+			{
+				if (!string.IsNullOrEmpty(Credential))
+					Message = Message.Replace(Credential, "***");
+			}
+
+			return Message;
+		}
 
 		private void ProcessError(Exception ex)
 		{

@@ -10,12 +10,12 @@ namespace TAG.Networking.GatewayApi
 		/// <summary>
 		/// Error returned from the Gateway API
 		/// </summary>
-		/// <param name="Code">Error code.</param>
+		/// <param name="Code">Error code. Is null or empty, if the API did not return a code.</param>
 		/// <param name="IncidentId">Incident ID</param>
 		/// <param name="Message">Error message</param>
 		public GatewayApiException(string Code, string IncidentId, string Message)
-			: base("Error Code: " + Code +
-				  "\r\nIncident ID: " + IncidentId +
+			: base((string.IsNullOrEmpty(Code) ? string.Empty : "Error Code: " + Code + "\r\n") +
+				  "Incident ID: " + IncidentId +
 				  "\r\nMessage: " + Message)
 		{
 			this.Code = Code;
@@ -24,7 +24,7 @@ namespace TAG.Networking.GatewayApi
 		}
 
 		/// <summary>
-		/// Error code
+		/// Error code. Is null or empty, if the API did not return a code.
 		/// </summary>
 		public string Code { get; }
 
