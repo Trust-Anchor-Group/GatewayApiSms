@@ -90,9 +90,12 @@ format, for example `+46701234567`.
 The code can be used during five minutes. After three incorrect codes, the login fails. The service sends at most five codes to the same phone 
 number in an hour, unless the user logs in.
 
+With the response method `DelayedResponse`, the system does not receive a response until the login has ended, and can therefore not open the
+link. The SMS message contains the link instead, and the user opens it on the phone. Earlier versions of the broker do not support this. They
+return the error `400 Bad Request`, and no message is sent.
+
 The system that logs in users needs the privilege `RemoteLogin.Type.SMS`, and the privilege of the response method it uses, for example 
-`RemoteLogin.Method.Poll`. The response method `DelayedResponse` cannot be used. The sender of the messages is configured on the main page of 
-the service.
+`RemoteLogin.Method.Poll`. The sender of the messages is configured on the main page of the service.
 
 Building, Compiling & Debugging
 ----------------------------------

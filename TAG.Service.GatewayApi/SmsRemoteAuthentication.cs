@@ -71,6 +71,8 @@ namespace TAG.Service.GatewayApi
 		private DateTime expires = DateTime.MinValue;
 		private SmsLoginStatus status = SmsLoginStatus.Pending;
 		private int nrIncorrect = 0;
+		private bool linkReturned = false;
+		private bool linkInMessage = false;
 
 		static SmsRemoteAuthentication()
 		{
@@ -147,6 +149,12 @@ namespace TAG.Service.GatewayApi
 		private string LocalResource => SmsLoginResource.Name + "/" + this.number;
 
 		/// <summary>
+		/// Magic Link to the page where the user enters the code. The identifier makes sure the page can only be opened by someone who has
+		/// received the link, and that a code can only be used for the login it was created for.
+		/// </summary>
+		private string Link => Gateway.GetUrl(this.LocalResource + "?" + SmsLoginResource.IdParameter + "=" + this.id);
+
+		/// <summary>
 		/// Checks if the remote address is valid.
 		/// </summary>
 		/// <returns>If valid.</returns>
@@ -182,12 +190,19 @@ namespace TAG.Service.GatewayApi
 		/// <param name="RemoteEndPoint">Remote EndPoint of the requestor of the
 		/// remote authentication.</param>
 		/// <returns>URI, if challenge URI is used, or null otherwise.</returns>
+		/// <remarks>
+		/// The Remote Login API calls this method before the authentication is started, and every time the requestor polls for the result. If
+		/// the requestor cannot receive the link, since the response is delayed until the login has ended, the method is not called until the
+		/// authentication has been started. The link is then sent to the user instead, and is not returned.
+		/// </remarks>
 		public Task<Uri> GetChallengeUri(string Purpose, string RemoteEndPoint)
 		{
-			// Called before the authentication is started, and every time the requestor polls for the result. The identifier makes sure the
-			// page can only be opened by the one who received the link, and that a code can only be used for the login it was created for.
+			if (this.linkInMessage)
+				return Task.FromResult<Uri>(null);
 
-			return Task.FromResult(new Uri(Gateway.GetUrl(this.LocalResource + "?" + SmsLoginResource.IdParameter + "=" + this.id)));
+			this.linkReturned = true;
+
+			return Task.FromResult(new Uri(this.Link));
 		}
 
 		/// <summary>
@@ -200,6 +215,10 @@ namespace TAG.Service.GatewayApi
 		/// <param name="Callback">Method to call when remote authentication is completed.</param>
 		/// <param name="State">State object to pass on to callback method.</param>
 		/// <returns>String Identifier of remote authentication process.</returns>
+		/// <remarks>
+		/// If <see cref="GetChallengeUri(string, string)"/> has not been called before, the requestor does not receive the link to the page
+		/// where the code is entered. The SMS message then contains the link.
+		/// </remarks>
 		public async Task<string> Start(string Purpose, string RemoteEndPoint,
 			EventHandlerAsync<RemoteAuthenticationEventArgs> Callback, object State)
 		{
@@ -217,16 +236,26 @@ namespace TAG.Service.GatewayApi
 			this.purpose = ToOneRow(Purpose);
 			this.remoteEndPoint = RemoteEndPoint;
 			this.code = Gateway.NextInteger(1000000).ToString("D6", CultureInfo.InvariantCulture);
+			this.linkInMessage = !this.linkReturned;
+			this.callback = Callback;
+			this.state = State;
+			this.expires = DateTime.UtcNow.Add(Timeout);
+
+			logins[this.id] = this;		// The user can open a link in the message, as soon as the message has been received.
 
 			try
 			{
 				ServiceConfiguration Configuration = await ServiceConfiguration.GetCurrent();
+				string Message = GetMessage(this.code, this.purpose, this.linkInMessage ? this.Link : null);
 
-				await GatewayApiService.SendSMS(Configuration.LoginSender, GetMessage(this.code, this.purpose), this.number);
+				await GatewayApiService.SendSMS(Configuration.LoginSender, Message, this.number);
 			}
 			catch (Exception ex)
 			{
 				UncountCode(this.number);
+
+				this.callback = null;		// The requestor is informed by the exception below.
+				logins.Remove(this.id);
 
 				// The message of an HTTP exception is the name of the status. The reason is found in its content.
 
@@ -238,12 +267,6 @@ namespace TAG.Service.GatewayApi
 				throw new ServiceUnavailableException("Unable to send an SMS message to the phone number.");
 			}
 
-			this.callback = Callback;
-			this.state = State;
-			this.expires = DateTime.UtcNow.Add(Timeout);
-
-			logins[this.id] = this;		// The requestor does not receive the link, until this method returns.
-
 			return Base64Url.Encode(Gateway.NextBytes(32));
 		}
 
@@ -252,8 +275,9 @@ namespace TAG.Service.GatewayApi
 		/// </summary>
 		/// <param name="Code">Code</param>
 		/// <param name="Purpose">Purpose of the login.</param>
+		/// <param name="Link">Link to the page where the code is entered, or null if the requestor opens the page.</param>
 		/// <returns>Text</returns>
-		private static string GetMessage(string Code, string Purpose)
+		private static string GetMessage(string Code, string Purpose, string Link)
 		{
 			StringBuilder sb = new StringBuilder();
 
@@ -275,7 +299,18 @@ namespace TAG.Service.GatewayApi
 
 			sb.Append("\nEnter it within ");
 			sb.Append(TimeoutMinutes);
-			sb.Append(" minutes. Never give it to anyone. If you are not logging in, ignore this message.");
+			sb.Append(" minutes");
+
+			if (string.IsNullOrEmpty(Link))
+				sb.Append(". ");
+			else
+			{
+				sb.Append(" here:\n");		// The link has its own row, so that phones recognize all of it, and nothing else.
+				sb.Append(Link);
+				sb.Append('\n');
+			}
+
+			sb.Append("Never give it to anyone. If you are not logging in, ignore this message.");
 
 			return sb.ToString();
 		}

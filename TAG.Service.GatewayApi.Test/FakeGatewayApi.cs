@@ -20,6 +20,11 @@ namespace TAG.Service.GatewayApi.Test
 		/// The six digits the text begins with.
 		/// </summary>
 		public string Code => this.Text[..6];
+
+		/// <summary>
+		/// Link in the text, or null if there is none. It occupies a row of its own.
+		/// </summary>
+		public Uri? Link => this.Text.Split('\n').Where((Row) => Row.StartsWith("http")).Select((Row) => new Uri(Row)).SingleOrDefault();
 	}
 
 	/// <summary>
@@ -29,6 +34,11 @@ namespace TAG.Service.GatewayApi.Test
 	{
 		private static readonly List<SmsMessage> messages = [];
 		private static Exception? error = null;
+
+		/// <summary>
+		/// Method called when a message has been received by the user, before the service is informed that it has been sent.
+		/// </summary>
+		public static Func<SmsMessage, Task>? Received { get; set; }
 
 		/// <summary>
 		/// Supported URI schemes.
@@ -72,6 +82,8 @@ namespace TAG.Service.GatewayApi.Test
 				messages.Clear();
 				error = null;
 			}
+
+			Received = null;
 		}
 
 		/// <summary>
@@ -111,7 +123,7 @@ namespace TAG.Service.GatewayApi.Test
 		/// <param name="TimeoutMs">Timeout, in milliseconds.</param>
 		/// <param name="Headers">Optional headers.</param>
 		/// <returns>Encoded response.</returns>
-		public override Task<ContentBinaryResponse> PostAsync(Uri Uri, byte[] EncodedData, string ContentType, X509Certificate Certificate,
+		public override async Task<ContentBinaryResponse> PostAsync(Uri Uri, byte[] EncodedData, string ContentType, X509Certificate Certificate,
 			EventHandler<RemoteCertificateEventArgs> RemoteCertificateValidator, int TimeoutMs, params KeyValuePair<string, string>[] Headers)
 		{
 			Dictionary<string, object> Request = (Dictionary<string, object>)JSON.Parse(Encoding.UTF8.GetString(EncodedData));
@@ -120,15 +132,20 @@ namespace TAG.Service.GatewayApi.Test
 			foreach (Dictionary<string, object> Recipient in (Array)Request["recipients"])
 				Recipients.Add(Recipient["msisdn"].ToString()!);
 
+			SmsMessage Message = new(Uri.Host, (string)Request["sender"], [.. Recipients], (string)Request["message"]);
+
 			lock (messages)
 			{
 				if (error is not null)
-					return Task.FromResult(new ContentBinaryResponse(error));
+					return new ContentBinaryResponse(error);
 
-				messages.Add(new SmsMessage(Uri.Host, (string)Request["sender"], [.. Recipients], (string)Request["message"]));
+				messages.Add(Message);
 			}
 
-			return Task.FromResult(new ContentBinaryResponse(JsonCodec.DefaultContentType, Encoding.UTF8.GetBytes("{\"ids\":[1]}")));
+			if (Received is not null)
+				await Received(Message);
+
+			return new ContentBinaryResponse(JsonCodec.DefaultContentType, Encoding.UTF8.GetBytes("{\"ids\":[1]}"));
 		}
 	}
 }

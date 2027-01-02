@@ -1,6 +1,7 @@
 ﻿using System.Text.RegularExpressions;
 using Paiwise;
 using Waher.Events;
+using Waher.IoTGateway;
 using Waher.Networking.HTTP;
 using Waher.Runtime.Inventory;
 
@@ -102,8 +103,12 @@ namespace TAG.Service.GatewayApi.Test
 			Assert.MatchesRegex("^[0-9]{6} ", Message.Text);
 			Assert.Contains("code to log in", Message.Text);
 			Assert.Contains("Purpose: To log in to the customer portal", Message.Text);
-			Assert.Contains("within 5 minutes", Message.Text);
+			Assert.Contains("within 5 minutes.", Message.Text);
 			Assert.Contains("Never give it to anyone", Message.Text);
+
+			// The service that requested the login opens the page.
+
+			Assert.IsNull(Message.Link);
 
 			// The code is only known by the one who reads the message.
 
@@ -269,6 +274,7 @@ namespace TAG.Service.GatewayApi.Test
 		public async Task Test_11_NotSent(bool Configured, string Reason)
 		{
 			string Number = TestLogin.CreateNumber();
+			int NrResults = 0;
 
 			if (Configured)
 				FakeGatewayApi.RefuseMessages(Reason);
@@ -277,13 +283,28 @@ namespace TAG.Service.GatewayApi.Test
 
 			for (int i = 0; i < 6; i++)
 			{
-				ServiceUnavailableException ex = await AssertRefused(Number);
+				ServiceUnavailableException ex = await AssertRefused(Number, i % 2 == 1);
 				Assert.DoesNotContain(Reason, (string)await ex.GetContentObjectAsync());
 			}
 
+			// The service is informed once. Nobody can use the link.
+
+			IRemoteAuthentication Authentication = await TestLogin.CreateAuthentication(Number);
+			Uri Link = await Authentication.GetChallengeUri(TestLogin.DefaultPurpose, TestLogin.DefaultRemoteEndPoint);
+
+			await Assert.ThrowsExactlyAsync<ServiceUnavailableException>(() => Authentication.Start(TestLogin.DefaultPurpose,
+				TestLogin.DefaultRemoteEndPoint, (Sender, e) =>
+				{
+					NrResults++;
+					return Task.CompletedTask;
+				}, null));
+
+			Assert.AreEqual(0, NrResults);
+			Assert.IsFalse((await TestLogin.OpenPage(Link.PathAndQuery)).HasForm);
+
 			Event[] Events = TestEnvironment.Events.GetEvents("SmsLoginFailed", Number);
 
-			Assert.HasCount(6, Events);
+			Assert.HasCount(7, Events);
 
 			foreach (Event Event in Events)
 			{
@@ -311,10 +332,67 @@ namespace TAG.Service.GatewayApi.Test
 			Assert.AreEqual(ExpectedServer, Login.Message.Server);
 		}
 
-		private static async Task<ServiceUnavailableException> AssertRefused(string Number)
+		/// <summary>
+		/// If the response to the service is delayed until the login has ended, the service cannot open the page. The user receives the link
+		/// instead, in the same message as the code.
+		/// </summary>
+		[TestMethod]
+		public async Task Test_13_LinkInMessage()
+		{
+			TestLogin Login = await TestLogin.Start(Purpose: "To log in to the customer portal", Delayed: true);
+			string[] Rows = Login.Message.Text.Split('\n');
+
+			Assert.AreEqual(1, FakeGatewayApi.NrMessages);
+			Assert.AreSequenceEqual(new string[] { Login.Number[1..] }, Login.Message.Recipients);
+
+			// The link has a row of its own. Phones only recognize all of it, if nothing follows it.
+
+			Assert.HasCount(4, Rows);
+			Assert.AreEqual(Login.Code + " is your code to log in. Purpose: To log in to the customer portal", Rows[0]);
+			Assert.AreEqual("Enter it within 5 minutes here:", Rows[1]);
+			Assert.AreEqual(Gateway.GetUrl(Login.Link), Rows[2]);
+			Assert.AreEqual("Never give it to anyone. If you are not logging in, ignore this message.", Rows[3]);
+
+			Assert.MatchesRegex("^/RemoteLogin/SMS/\\" + Login.Number + "\\?Id=[A-Za-z0-9_-]{21}[AQgw]$", Login.Link);
+
+			// Neither the link, nor the identifier returned to the Remote Login API, is enough to log in.
+
+			Assert.DoesNotContain(Login.Code, Login.Link.Replace(Login.Number, string.Empty));
+			Assert.DoesNotContain(Login.PetitionId, Login.Message.Text);
+			Assert.DoesNotContain(Login.Id, Login.PetitionId);
+
+			// Phones and virus scanners can open links in messages, before the user does.
+
+			for (int i = 0; i < 5; i++)
+				Assert.IsTrue((await Login.OpenPage()).HasForm);
+
+			Assert.AreEqual(0, Login.NrResults);
+			Assert.IsTrue((await Login.EnterCode(Login.Code)).Ok);
+			Assert.IsTrue((await Login.GetResult()).Ok);
+		}
+
+		/// <summary>
+		/// The user can receive the message, and enter the code, before the service has been informed that the message has been sent.
+		/// </summary>
+		[TestMethod]
+		public async Task Test_14_FastUser()
+		{
+			CodeResult? Result = null;
+
+			FakeGatewayApi.Received = async (Message) => Result = await TestLogin.EnterCode(Message.Link!.PathAndQuery, Message.Code);
+
+			TestLogin Login = await TestLogin.Start(Delayed: true);
+
+			Assert.IsNotNull(Result);
+			Assert.IsTrue(Result.Ok, Result.Message);
+			Assert.IsTrue((await Login.GetResult()).Ok);
+		}
+
+		private static async Task<ServiceUnavailableException> AssertRefused(string Number, bool Delayed = false)
 		{
 			int NrMessages = FakeGatewayApi.NrMessages;
-			ServiceUnavailableException ex = await Assert.ThrowsExactlyAsync<ServiceUnavailableException>(() => TestLogin.Start(Number));
+			ServiceUnavailableException ex = await Assert.ThrowsExactlyAsync<ServiceUnavailableException>(() =>
+				TestLogin.Start(Number, Delayed: Delayed));
 
 			Assert.AreEqual(NrMessages, FakeGatewayApi.NrMessages);
 
