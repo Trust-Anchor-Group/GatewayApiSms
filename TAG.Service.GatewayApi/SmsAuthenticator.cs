@@ -22,10 +22,10 @@ namespace TAG.Service.GatewayApi
 			"The address is a mobile phone number in international number format, such as `+46701234567`: A plus sign, the " +
 			"country code and the rest of the number, without spaces or other separators. The Neuron(R) sends an SMS message " +
 			"with a six-digit code to the number. A Challenge URI is returned. It is a *Magic Link* to a page where the user " +
-			"enters the code. The client must open it. With the response method `DelayedResponse`, the link is not returned. " +
-			"The SMS message contains it instead, and the user opens it. The user needs neither a digital identity, nor an app. " +
-			"The login shows that the user can read messages sent to the number. It does not show who the user is. Requires the " +
-			"privilege `RemoteLogin.Type.SMS`.";
+			"enters the code. The client must open it. The user needs neither a digital identity, nor an app. The login shows " +
+			"that the user can read messages sent to the number. It does not show who the user is. Requires the privilege " +
+			"`RemoteLogin.Type.SMS`. Cannot be used with the response method `DelayedResponse`, since the client would not " +
+			"receive the link until the login has ended.";
 
 		/// <summary>
 		/// Authentication of users with mobile phone numbers, using codes sent in SMS messages, via the Remote Login API.

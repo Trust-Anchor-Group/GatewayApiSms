@@ -87,7 +87,7 @@ namespace TAG.Service.GatewayApi.Test
 		public string Number { get; }
 
 		/// <summary>
-		/// Magic Link returned to the service that requested the login, or sent to the user. It is relative to the address of the server.
+		/// Magic Link returned to the service that requested the login, relative to the address of the server.
 		/// </summary>
 		public string Link { get; private set; } = string.Empty;
 
@@ -146,10 +146,9 @@ namespace TAG.Service.GatewayApi.Test
 		/// <param name="Purpose">Purpose of the login.</param>
 		/// <param name="RemoteEndPoint">Remote endpoint provided by the service that requests the login.</param>
 		/// <param name="ResultProcessed">When the result of the login has been processed. If null, it is processed at once.</param>
-		/// <param name="Delayed">If the response to the service is delayed until the login has ended. It cannot contain the link then.</param>
 		/// <returns>Login</returns>
 		public static async Task<TestLogin> Start(string? Number = null, string Purpose = DefaultPurpose,
-			string RemoteEndPoint = DefaultRemoteEndPoint, Task? ResultProcessed = null, bool Delayed = false)
+			string RemoteEndPoint = DefaultRemoteEndPoint, Task? ResultProcessed = null)
 		{
 			Number ??= CreateNumber();
 
@@ -160,19 +159,9 @@ namespace TAG.Service.GatewayApi.Test
 			Assert.IsTrue(await Authentication.IsLegalIdAvailable());
 			Assert.IsTrue(await Authentication.IsPermitted(new TestUser()));
 
-			if (!Delayed)
-				Login.Link = await Login.GetLink(Purpose, RemoteEndPoint);
-
+			Login.Link = await Login.GetLink(Purpose, RemoteEndPoint);
 			Login.PetitionId = await Authentication.Start(Purpose, RemoteEndPoint, Login.ResultReceived, Login);
 			Login.Message = FakeGatewayApi.GetMessages(Number).Last();
-
-			if (Delayed)
-			{
-				// The Remote Login API refuses the request if the login needs a link that cannot be returned.
-
-				Assert.IsNull(await Authentication.GetChallengeUri(Purpose, RemoteEndPoint));
-				Login.Link = Login.Message.Link!.PathAndQuery;
-			}
 
 			return Login;
 		}

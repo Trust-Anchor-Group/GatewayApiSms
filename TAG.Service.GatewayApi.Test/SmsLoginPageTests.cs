@@ -16,15 +16,12 @@ namespace TAG.Service.GatewayApi.Test
 		public Task TestInitialize() => TestEnvironment.Reset();
 
 		/// <summary>
-		/// The user opens the link, and enters the code in the message. The link is returned to the service that requested the login, or is
-		/// part of the message, if the response to the service is delayed until the login has ended.
+		/// The user opens the link, and enters the code in the message.
 		/// </summary>
 		[TestMethod]
-		[DataRow(false, DisplayName = "Login - Link returned")]
-		[DataRow(true, DisplayName = "Login - Link in message")]
-		public async Task Test_01_Login(bool Delayed)
+		public async Task Test_01_Login()
 		{
-			TestLogin Login = await TestLogin.Start(Purpose: "To log in to the customer portal", Delayed: Delayed);
+			TestLogin Login = await TestLogin.Start(Purpose: "To log in to the customer portal");
 
 			// The page shows the purpose of the login, and where the code has been sent.
 
@@ -133,11 +130,9 @@ namespace TAG.Service.GatewayApi.Test
 		/// The code is not entered in time.
 		/// </summary>
 		[TestMethod]
-		[DataRow(false, DisplayName = "Timeout - Link returned")]
-		[DataRow(true, DisplayName = "Timeout - Link in message")]
-		public async Task Test_03_Timeout(bool Delayed)
+		public async Task Test_03_Timeout()
 		{
-			TestLogin Login = await TestLogin.Start(Delayed: Delayed);
+			TestLogin Login = await TestLogin.Start();
 
 			Assert.IsTrue((await Login.OpenPage()).HasForm);
 
